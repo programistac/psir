@@ -9,11 +9,15 @@
 /* Parametry renderera (wartości przykładowe, idealne dla stylu PSX) */
 
 /* Granica obcinania Z (Wierzchołek za blisko = clipping) */
-#define GTE_NEAR_PLANE 4
+#define GTE_NEAR_PLANE 32
 /* Granica obcinania Z (Wierzchołek za daleko = clipping) */
 #define GTE_FAR_PLANE 30000
 /* Ogniskowa / Odległość ekranu (odpowiednik rejestru H w GTE) */
 #define GTE_SCREEN_H 256
+
+/* Stałe Guard-Band 8x (4096 = 1.0 w formacie 3.12 = krawędź ekranu) */
+#define GTE_GUARD_BAND_SCALE 4096
+#define GTE_GUARD_BAND_SHIFT 3
 
 /* =============================================================
    Odpowiednik rejestru MATRIX z PSX (3x3 Rotacja + 3D Translacja)
@@ -25,9 +29,37 @@ struct gte_transform {
 	int8_t is_identity;
 };
 
+/* 1. Transformacja wierzchołka z przestrzeni lokalnej do przestrzeni kamery (local -> view) */
+void gte_transform_to_view(
+		int16_t *out_view,
+		const int16_t *local_v,
+		const struct gte_transform *t);
+
+/* 2. Projekcja perspektywiczna punktu już w przestrzeni kamery na ekran (view -> screen) */
+void gte_project_view(
+		int16_t *out_x, int16_t *out_y, int16_t *out_z,
+		const int16_t *view_v,
+		int16_t internal_w, int16_t internal_h);
+
+/* 3. Przycinanie 3D trójkąta na płaszczyźnie Z = near_plane (zwraca 0, 3 lub 4 wierzchołki) */
+int gte_clip_triangle_near(
+		const int16_t *in_pos, const struct gpu_vertex *in_v,
+		int16_t *out_pos, struct gpu_vertex *out_v,
+		int16_t near_plane);
+
+/* 4. Kompletny pipeline dla trójkąta: transformacja + near clipping + projekcja + submit */
+void gte_submit_triangle_3d(
+		struct gpu_data *gpu,
+		const struct gpu_vertex *v0,
+		const struct gpu_vertex *v1,
+		const struct gpu_vertex *v2,
+		const struct gte_transform *t,
+		int16_t internal_w, int16_t internal_h);
+
+/* Dotychczasowy skrót dla pojedynczych punktów (np. cząsteczki, HUD 3D) */
 int16_t gte_project_vertex_3d(
-		int16_t *out_x, int16_t *out_y, int16_t *out_z, 
-		const int16_t *local_v, const struct gte_transform *t, 
+		int16_t *out_x, int16_t *out_y, int16_t *out_z,
+		const int16_t *local_v, const struct gte_transform *t,
 		int16_t internal_w, int16_t internal_h);
 
 int16_t gte_project_fullscreen(

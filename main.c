@@ -13,6 +13,8 @@
 #include "gpu/framebuffer.h"
 #include "renderer/renderer.h"
 #include "gpu/texture.h"
+#include "geometry/geometry.h"
+
 
 #define WIN_W 1280
 #define WIN_H 720
@@ -44,14 +46,9 @@ int main(int argc,char *argv[])
 	struct gpu_vertex b;
 	struct gpu_vertex c;
 
-	/* Światło padające z kierunku: prawo (+X), góra (+Y), tył (+Z) */
-	/* Długość wektora: sqrt(2365^2 + 2365^2 + 2365^2) = 4096 (1.0 w Q3.12) */
-	/* Normalne uśrednione dla rogów tylnej ściany (Z = +4096) */
-	int16_t n4[3] = { -2365, -2365, 2365 }; /* dla v4: (-X, -Y, +Z) */
-	int16_t n5[3] = {  2365, -2365, 2365 }; /* dla v5: (+X, -Y, +Z) */
-	int16_t n6[3] = {  2365,  2365, 2365 }; /* dla v6: (+X, +Y, +Z) */
-	int16_t n7[3] = { -2365,  2365, 2365 }; /* dla v7: (-X, +Y, +Z) */
+	int i; /* licznik dla petli for */
 
+	/* Światło padające z kierunku: prawo (+X), góra (+Y), tył (+Z) */
 	/* 1. Przygotowanie światła (raz na obiekt przed trójkątami!) */
 	int16_t world_light[3] = { 2365, 2365, 2365 }; /* directional light */ 
 	int16_t to_light[3];
@@ -65,75 +62,11 @@ int main(int argc,char *argv[])
 	int16_t cam_pitch = 0;
 
 	struct gte_transform view_transform  = { 0 }; /* wynikowa transformacja obiektu wzgledem kamery */
-
-	
-	/* =========================================
-	   Wierzcholki lokalne kwadratu
-	   ========================================= */
-
-	/* Przednia sciana: Z = */
-	struct gpu_vertex vb0 = {
-		 /* x y z r g b a u v pid idi mode */ 
-		-32768, -32768, 30000, 255, 0, 0, 255, 0, 0, 1, 1, GPU_RENDER_FLAT
-	};
-
-	struct gpu_vertex vb1 = {
-		32767, -32768, 30000, 0, 255, 0, 255, 255, 0, 1, 1, GPU_RENDER_FLAT
-	};
-
-	struct gpu_vertex vb2 = {
-		32767,  32767, 30000, 0, 0, 255, 255, 255, 255, 1, 1, GPU_RENDER_FLAT 
-	};
-
-	struct gpu_vertex vb3 = {
-		-32768,  32767, 30000, 0, 0, 100, 255, 0, 255, 1, 1, GPU_RENDER_FLAT
-	};
-
-	
-	
-	/* =========================================
-	   Wierzcholki lokalne szescianu
-	   ========================================= */
-
-	/* Przednia sciana: Z = -1 */
-	struct gpu_vertex v0 = {
-		/* x y z r g b a u v pid iid mode */
-		-4096, -4096, -4096, 128, 128, 128, 255, 0, 0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v1 = {
-		4096, -4096, -4096, 128, 128, 128, 255, 255, 0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v2 = {
-		4096,  4096, -4096, 128, 128, 128, 255, 255, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v3 = {
-		-4096,  4096, -4096, 128, 128, 128, 255, 0, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-
-	/* Tylna sciana: Z = +1 */
-	struct gpu_vertex v4 = {
-		-4096, -4096,  4096, 128, 128, 128, 255, 255, 0, 0, 0, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v5 = {
-		4096, -4096,  4096, 128, 128, 128, 255, 0, 0, 0, 0, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v6 = {
-		4096,  4096,  4096, 128, 128, 128, 255, 0, 255, 0, 0, GPU_RENDER_TEXTURED_GOURAUD
-	};
-
-	struct gpu_vertex v7 = {
-		-4096,  4096,  4096, 128, 128, 128, 255, 255, 255, 0, 0, GPU_RENDER_TEXTURED_GOURAUD
-	};
 	
 	  /* Uciszenie kompilatora - informuje, że świadomie ich nie używamy */
         (void)argc;
         (void)argv;
+
 
 	platform_initialize(&platform, WIN_W, WIN_H, "PSX DEMO", 0, 25.0);
 
@@ -244,7 +177,7 @@ int main(int argc,char *argv[])
 	/* Inicializacja kamery */
 	identity(cam_transform.m);
 	cam_transform.v[0] = 0;
-	cam_transform.v[1] = 0;
+	cam_transform.v[1] = 2*FIX_ONE;
 	cam_transform.v[2] = 0;
 	cam_transform.is_identity = 0;
 
@@ -359,9 +292,9 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		/* =============================================
 		   Pre-Renderowane Tlo.				
 		   ============================================= */
-		a = vb0;
-		b = vb1;
-		c = vb2;
+		a = geom_bg_quad[0];
+		b = geom_bg_quad[1];
+		c = geom_bg_quad[2];
 
 		if (gte_project_fullscreen(&a.x, &a.y, &a.x, &background_transform) &&
 				gte_project_fullscreen(&b.x, &b.y, &b.x, &background_transform) &&
@@ -371,9 +304,9 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		}
 
 		/* Trojkat 2 */ 
-		a = vb0;
-		b = vb2;
-		c = vb3;
+		a = geom_bg_quad[0];
+		b = geom_bg_quad[2];
+		c = geom_bg_quad[3];
 
 		if (gte_project_fullscreen(&a.x, &a.y, &a.x, &background_transform) &&
 				gte_project_fullscreen(&b.x, &b.y, &b.x, &background_transform) &&
@@ -382,232 +315,51 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 			gpu_submit_triangle(&gpu, &a, &b, &c);
 		}
 
-		/* =========================================
-		   PRZEDNIA SCIANA
-		   ========================================= */
+		/* ============================================================================
+		* MODUL GEOMETRII (PSIR)
+		* ============================================================================
+		* Przechowuje wbudowane prymitywy 3D/2D (wierzcholki, normalne, indeksy, UV
+		* oraz dane oswietlenia) w pamieci tylko do odczytu (.rodata).
+		*
+		* Konwencja ukladu wspolrzednych i nawijania:
+		*   - Skala lokalna: format staloprzecinkowy 3.12 (1.0 == FIX_ONE == 4096)
+		*   - Osie lokalne: +X prawo, +Y gora, -Z przod (w strone kamery), +Z tyl
+		*   - Nawijanie scian (Winding Order): CCW (przeciwnie do ruchu wskazowek zegara)
+		*   - Mapowanie UV: (0, 0) = lewy-dolny rog, (255, 255) = prawy-gorny rog
+		*   - Oswietlenie trojkatow:
+		*       0 = BAKED (wypalone wartosci jasnosci z tablicy geom_cube_baked_light)
+		*       1 = DYNAMIC (oswietlenie Lamberta liczone w locie z normalnych)
+		* ============================================================================ */
 
-		/* Trojkat 1 */
-		a = v0;
-		b = v1;
-		c = v2;
+		for (i = 0; i < GEOM_CUBE_TRI_COUNT; ++i) {
+		        uint8_t i0 = geom_cube_indices[i * 3 + 0];
+			uint8_t i1 = geom_cube_indices[i * 3 + 1];
+			uint8_t i2 = geom_cube_indices[i * 3 + 2];
 
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 0);
-			gte_apply_vertex_light(&b, 0);
-			gte_apply_vertex_light(&c, 200);
+			a = geom_cube_verts[i0];
+			b = geom_cube_verts[i1];
+			c = geom_cube_verts[i2];
 
+			a.u = geom_cube_uvs[i * 6 + 0];
+			a.v = geom_cube_uvs[i * 6 + 1];
+			b.u = geom_cube_uvs[i * 6 + 2];
+			b.v = geom_cube_uvs[i * 6 + 3];
+			c.u = geom_cube_uvs[i * 6 + 4];
+			c.v = geom_cube_uvs[i * 6 + 5];
 
-			gpu_submit_triangle(&gpu, &a, &b, &c);
+			if (geom_cube_light_mode[i]) {
+				gte_apply_vertex_light(&a, gte_calc_lambert(&geom_cube_normals[i0 * 3], local_light, 20, 255));
+				gte_apply_vertex_light(&b, gte_calc_lambert(&geom_cube_normals[i1 * 3], local_light, 20, 255));
+				gte_apply_vertex_light(&c, gte_calc_lambert(&geom_cube_normals[i2 * 3], local_light, 20, 255));
+			} else {
+				gte_apply_vertex_light(&a, geom_cube_baked_light[i * 3 + 0]);
+				gte_apply_vertex_light(&b, geom_cube_baked_light[i * 3 + 1]);
+				gte_apply_vertex_light(&c, geom_cube_baked_light[i * 3 + 2]);
+			}
+
+			gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);
 		}
 
-		/* Trojkat 2 */
-		a = v0;
-		b = v2;
-		c = v3;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 0);
-			gte_apply_vertex_light(&b, 200);
-			gte_apply_vertex_light(&c, 0);
-
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-
-		/* =========================================
-		   TYLNA SCIANA
-		   ========================================= */
-
-		/* Trojkat 3 */
-		a = v5;
-		b = v4;
-		c = v7;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-		        gte_apply_vertex_light(&a, gte_calc_lambert(n5, local_light, 20, 255));
-	gte_apply_vertex_light(&b, gte_calc_lambert(n4, local_light, 20, 255));
-	gte_apply_vertex_light(&c, gte_calc_lambert(n7, local_light, 20, 255));
-		
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* Trojkat 4 */
-		a = v5;
-		b = v7;
-		c = v6;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, gte_calc_lambert(n5, local_light, 20, 255));
-	gte_apply_vertex_light(&b, gte_calc_lambert(n7, local_light, 20, 255));
-	gte_apply_vertex_light(&c, gte_calc_lambert(n6, local_light, 20, 255));
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* =========================================
-		   LEWA SCIANA
-		   ========================================= */
-
-		/* Trojkat 5 */
-		a = v4;
-		b = v0;
-		c = v3;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* Trojkat 6 */
-		a = v4;
-		b = v3;
-		c = v7;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-
-		/* =========================================
-		   PRAWA SCIANA
-		   ========================================= */
-
-		/* Trojkat 7 */
-		a = v1;
-		b = v5;
-		c = v6;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* Trojkat 8 */
-		a = v1;
-		b = v6;
-		c = v2;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-
-		/* =========================================
-		   GORNA SCIANA
-		   ========================================= */
-
-		/* Trojkat 9 */
-		a = v3;
-		b = v2;
-		c = v6;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			a.u = 0;
-			a.v = 0;
-			b.u = 255;
-			b.v = 0;
-			c.u = 255;
-			c.v = 255;
-			
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* Trojkat 10 */
-		a = v3;
-		b = v6;
-		c = v7;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			a.u = 0;
-			a.v = 0;
-			b.u = 255;
-			b.v = 255;
-			c.u = 0;
-			c.v = 255;
-			
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-
-		/* =========================================
-		   DOLNA SCIANA
-		   ========================================= */
-
-		/* Trojkat 11 */
-		a = v4;
-		b = v5;
-		c = v1;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-
-		/* Trojkat 12 */
-		a = v4;
-		b = v1;
-		c = v0;
-
-		if (gte_project_vertex_3d(&a.x, &a.y, &a.z, &a.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&b.x, &b.y, &b.z, &b.x, &view_transform, INTERNAL_W, INTERNAL_H) &&
-				gte_project_vertex_3d(&c.x, &c.y, &c.z, &c.x, &view_transform, INTERNAL_W, INTERNAL_H))
-		{
-			gte_apply_vertex_light(&a, 128);
-			gte_apply_vertex_light(&b, 128);
-			gte_apply_vertex_light(&c, 128);
-			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
-		
 		
 		/* Bind Textures and Palettes*/
 		texture_clut_palette_atlas_bind(&palettes);

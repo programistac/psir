@@ -15,7 +15,8 @@ SOURCES := \
 	gpu/framebuffer.c \
 	gpu/texture.c \
 	renderer/renderer.c \
-	gpu/postprocess.c
+	gpu/postprocess.c \
+	geometry/geometry.c
 
 OBJECTS := $(SOURCES:%.c=$(BUILD_DIR)/%.o)
 

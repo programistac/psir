@@ -21,7 +21,7 @@ const char *psx_vertex_shader_source =
 
     "void main()\n"
     "{\n"
-    "    gl_Position = vec4(position, 1.0);\n"
+    "    gl_Position = vec4(position.xy * 8, 0.0, 1.0);\n"
 
     "    vertex_color = color;\n"
     "    vertex_uv = uv;\n"

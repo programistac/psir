@@ -375,3 +375,20 @@ void sub_v3(int16_t *out, const int16_t *a, const int16_t *b)
 		out[i] = result[i];
 	}
 }
+
+int32_t lerp_q12(int32_t a, int32_t b, int32_t t_q12)
+{
+	assert(t_q12 >= 0 && t_q12 <= FIX_ONE);
+	return a + (int32_t)(((int64_t)(b - a) * t_q12) >> 12);
+}
+
+void lerp_v3(int16_t *out, const int16_t *a, const int16_t *b, int32_t t_q12)
+{
+	assert(out != NULL);
+	assert(a != NULL);
+	assert(b != NULL);
+
+	out[0] = (int16_t)lerp_q12(a[0], b[0], t_q12);
+	out[1] = (int16_t)lerp_q12(a[1], b[1], t_q12);
+	out[2] = (int16_t)lerp_q12(a[2], b[2], t_q12);
+}

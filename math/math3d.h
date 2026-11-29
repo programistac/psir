@@ -70,5 +70,8 @@ int16_t length_v3(const int16_t *v);
 void normalize_v3(int16_t *out, const int16_t *v);
 /* Odejmowanie dwóch wektorów 1x3 (out = a - b) */
 void sub_v3(int16_t *out, const int16_t *a, const int16_t *b);
+/* Interpolacja liniowa dla QX.12 */
+int32_t lerp_q12(int32_t a, int32_t b, int32_t t_q12);
+void lerp_v3(int16_t *out, const int16_t *a, const int16_t *b, int32_t t_q12 );
 
 #endif /* MATH3D_H */
