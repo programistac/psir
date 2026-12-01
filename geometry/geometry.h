@@ -6,6 +6,8 @@
 
 #define GEOM_CUBE_TRI_COUNT 12
 
+#define GEOM_SPRITE_512_TRI_COUNT 2
+
 /* Wierzcholki kwadratu (tlo / fullscreen) */
 extern const struct gpu_vertex geom_bg_quad[4];
 
@@ -22,6 +24,15 @@ extern const uint8_t geom_cube_indices[36];
 extern const uint8_t geom_cube_uvs[72];
 extern const uint8_t geom_cube_light_mode[12];
 extern const uint8_t geom_cube_baked_light[36];
+
+
+/* Billboard quad */
+
+/* Wierzcholki lokalne quada 512x512 (-256..256) */
+extern const struct gpu_vertex geom_sprite_512_verts[4];
+/* Indeksy 2 trojkatow quada (CCW) */
+extern const uint8_t geom_sprite_512_indices[6];
+extern const int16_t geom_sprite_512_normal[3];
 
 #endif
 

@@ -1,0 +1,144 @@
+/* ============================================================================
+ * SCIAGAWKA ARCHITEKTONICZNA I MATEMATYCZNA SILNIKA PSIR (ISO C89)
+ * ============================================================================
+ *
+ * ----------------------------------------------------------------------------
+ * 0. LEGENDA OZNACZEN I SKROTOW
+ * ----------------------------------------------------------------------------
+ *   v, P        - Wektor wierszowy 3D [x, y, z] (Row-Major, styl PSX GTE)
+ *   M           - Macierz obrotu/skali 3x3 (tablica 9 elementow int16_t)
+ *   M^T         - Macierz transponowana (dla czystej rotacji M^T == M^-1,
+ *                 czyli dokladna macierz odwrotna!)
+ *   I           - Macierz jednostkowa (identity: brak obrotu i skali)
+ *   T           - Wektor translacji / przesuniecia [tx, ty, tz]
+ *   P_local     - Punkt w lokalnym ukladzie wspolrzednych bryly/kosci
+ *   P_world     - Punkt w globalnym ukladzie swiata gry
+ *   P_view      - Punkt w przestrzeni kamery (przed projekcja na ekran)
+ *   Q3.12       - Format staloprzecinkowy: 1.0 == FIX_ONE == 4096 (1 << 12)
+ *   CCW         - Counter-Clockwise: nawijanie wierzcholkow przeciwnie do
+ *                 ruchu wskazowek zegara (oznacza przod trojkata)
+ *
+ * ----------------------------------------------------------------------------
+ * 1. WEKTORY WIERSZOWE (ROW-MAJOR) I KOLEJNOSC MNOZENIA
+ * ----------------------------------------------------------------------------
+ *   W PSIR mnozymy WEKTOR x MACIERZ (multiply_vxm).
+ *   Transformacje wykonuja sie OD LEWEJ DO PRAWEJ:
+ *
+ *     v_out = v_in * M1 * M2 + T
+ *
+ *   Przyklad (Kamera w main.c):
+ *     Najpierw pochylenie gora/dol (Pitch -> X), potem obrot wokol globalnego
+ *     pionu (Yaw -> Y), zeby horyzont nigdy sie nie przekrzywial (brak Roll):
+ *
+ *     rotate_x(cam_rx, cam_pitch);
+ *     rotate_y(cam_ry, cam_yaw);
+ *     multiply_mxm(cam_transform.m, cam_rx, cam_ry);  [ 1. Pitch -> 2. Yaw ]
+ *
+ * ----------------------------------------------------------------------------
+ * 2. KIERUNEK A: WYJSCIE NA ZEWNATRZ (LOCAL -> PARENT lub LOCAL -> WORLD)
+ * ----------------------------------------------------------------------------
+ *   Uzywasz, gdy przenosisz punkt z lokalnego ukladu obiektu/kosci NA ZEWNATRZ
+ *   (do rodzica lub do przestrzeni swiata).
+ *
+ *   Wzor:
+ *     P_world = P_local * M_obj + T_obj
+ *
+ *   Przyklad z kodu (gte.c -> gte_transform_to_view):
+ *     multiply_vxm(out_world, local_v, obj.m);
+ *     translate_v3(out_world, out_world, obj.v);
+ *
+ * ----------------------------------------------------------------------------
+ * 3. KIERUNEK B: WEJSCIE DO SRODKA (WORLD -> LOCAL lub WORLD -> CAMERA)
+ * ----------------------------------------------------------------------------
+ *   Uzywasz, gdy masz punkt w swiecie i chcesz sprawdzic, gdzie lezy Z PERSPEKTYWY
+ *   innego obiektu B (np. kamery, lokalnego swiatla bryly lub kolizji).
+ *   Wszystko wykonujesz w odwrotnej kolejnosci i z odwrotnymi operacjami:
+ *     1) Odejmujesz pozycje obiektu B (sub_v3)
+ *     2) Transponujesz macierz obrotu obiektu B (transpose_m -> M_B^T)
+ *     3) Mnozysz roznice przez odwrotna macierz (multiply_vxm)
+ *
+ *   Wzor:
+ *     P_in_B = (P_world - T_B) * M_B^T
+ *
+ *   Przyklad z Twojego kodu (main.c -> przeniesienie swiatla do bryly):
+ *     transpose_m(inv_rot, trojkat.m);                 [ M^T ]
+ *     multiply_vxm(local_light, world_light, inv_rot); [ kierunek bez T ]
+ *
+ * ----------------------------------------------------------------------------
+ * 4. ZLOZENIE KAMERY I OBIEKTU: VIEW_TRANSFORM (LOCAL -> WORLD -> VIEW)
+ * ----------------------------------------------------------------------------
+ *   Zamiast liczyc przejscie do swiata i do kamery osobno dla kazdego wierzcholka,
+ *   skladasz obie macierze RAZ na caly obiekt przed petla trojkatow:
+ *
+ *   Wyprowadzenie:
+ *     P_view = ((P_local * M_obj + T_obj) - T_cam) * M_cam^T
+ *     M_view = M_obj * M_cam^T
+ *     T_view = (T_obj - T_cam) * M_cam^T
+ *
+ *   Przyklad z Twojego kodu (main.c):
+ *     [ Raz na klatke: odwrotna rotacja kamery ]
+ *     transpose_m(cam_inv_rot, cam_transform.m);
+ *
+ *     [ Raz na obiekt: zlozenie obiektu z kamera ]
+ *     multiply_mxm(view_transform.m, trojkat.m, cam_inv_rot);
+ *     sub_v3(rel_pos, trojkat.v, cam_transform.v);
+ *     multiply_vxm(view_transform.v, rel_pos, cam_inv_rot);
+ *
+ *     [ Dla kazdego wierzcholka juz tylko: P_local * M_view + T_view ]
+ *     gte_transform_to_view(cam_v, &v0->x, &view_transform);
+ *
+ * ----------------------------------------------------------------------------
+ * 5. GOTOWE RECEPTURY NA OBIEKTY SPECJALNE W PSIR
+ * ----------------------------------------------------------------------------
+ *   1) Zwykla bryla 3D:
+ *        M_obj = scale * rot_x * rot_y * rot_z
+ *        T_obj = pozycja_na_mapie
+ *
+ *   2) Pelny Billboard (Sprite 3D zawsze obrocony przodem do ekranu):
+ *        M_obj = cam_transform.m   (poniewaz M_cam * M_cam^T == I)
+ *        T_obj = pozycja_na_mapie
+ *
+ *   3) Pionowy Billboard (Cylindrical - obrot tylko wokol osi Y):
+ *        M_obj = cam_ry            (lub scale * cam_ry)
+ *        T_obj = pozycja_na_mapie
+ *
+ *   4) Skybox (Niebo 3D):
+ *        M_obj = scale * cam_inv_rot
+ *        T_obj = {0, 0, 0}         (brak translacji -> zawsze wokol kamery)
+ *        Wierzcholki nawiniete do srodka (i0, i2, i1) + out_z = 32767
+ *
+ * ----------------------------------------------------------------------------
+ * 6. HIERARCHIA KOSCI DO SYSTEMU ANIMACJI (CHILD -> PARENT)
+ * ----------------------------------------------------------------------------
+ *   Przy skladaniu szkieletu (Tulow -> Ramie -> Przedramie -> Dlon) idziesz
+ *   od dziecka do rodzica dokladnie wzorem z sekcji 2 (Kierunek A):
+ *
+ *   Wzor:
+ *     M_child_world = M_child_local * M_parent_world
+ *     T_child_world = (T_child_local * M_parent_world) + T_parent_world
+ *
+ *   Gotowa funkcja w C89 pod gte_transform:
+ *     void gte_combine_transforms(
+ *             struct gte_transform *out_world,
+ *             const struct gte_transform *child_local,
+ *             const struct gte_transform *parent_world)
+ *     {
+ *         int16_t rotated_offset[3];
+ *         multiply_mxm(out_world->m, child_local->m, parent_world->m);
+ *         multiply_vxm(rotated_offset, child_local->v, parent_world->m);
+ *         add_v3(out_world->v, rotated_offset, parent_world->v);
+ *         out_world->is_identity = 0;
+ *     }
+ *
+ * ----------------------------------------------------------------------------
+ * 7. POTOK RENDEROWANIA PSIR I GUARD-BAND 8X
+ * ----------------------------------------------------------------------------
+ *   1) Local Space (Q3.12)  -> wierzcholki lokalne w int16_t
+ *   2) View Space           -> gte_transform_to_view (przestrzen kamery)
+ *   3) 3D Near Clipping     -> gte_clip_triangle_near (ciecie na Z = 32)
+ *   4) Projection           -> gte_project_view (krawedz ekranu = +-4096,
+ *                              zakres int16_t +-32767 daje 8x Guard-Band;
+ *                              vertex shader mnozy position.xy * 8.0)
+ *   5) Painter's Algorithm  -> gpu_sort_triangles (sortowanie po Z na CPU)
+ * ============================================================================ */
+

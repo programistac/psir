@@ -14,7 +14,7 @@
 #include "renderer/renderer.h"
 #include "gpu/texture.h"
 #include "geometry/geometry.h"
-
+#include "geometry/psm.h"
 
 #define WIN_W 1280
 #define WIN_H 720
@@ -52,7 +52,7 @@ int main(int argc,char *argv[])
 	/* 1. Przygotowanie światła (raz na obiekt przed trójkątami!) */
 	int16_t world_light[3] = { 2365, 2365, 2365 }; /* directional light */ 
 	int16_t to_light[3];
-	int16_t light_pos[3] = {0, 0, 0};
+	int16_t light_pos[3] = {5*FIX_ONE, 0, 0};
 	int16_t local_light[3];
 	int16_t inv_rot[9];	
 
@@ -62,7 +62,27 @@ int main(int argc,char *argv[])
 	int16_t cam_pitch = 0;
 
 	struct gte_transform view_transform  = { 0 }; /* wynikowa transformacja obiektu wzgledem kamery */
+
+
+	struct psm_mesh man = { 0 };
+	uint32_t t;
+	uint32_t tri_count;
+	struct gte_transform man_transform = { 0 };
+
 	
+
+
+	if (psm_load(&man, "assets/man.psm", PSM_LOAD_WITH_NORMALS)) {
+		psm_set_render_mode(&man, GPU_RENDER_FLAT_GOURAUD);
+		/* lub jeśli mam dla niego teksturę i paletę CLUT:
+		psm_set_palette_and_image(&man, 1, 1);
+		psm_set_render_mode(&man, GPU_RENDER_TEXTURED_GOURAUD);
+		*/
+	}
+
+	tri_count = man.index_count / 3;
+
+
 	  /* Uciszenie kompilatora - informuje, że świadomie ich nie używamy */
         (void)argc;
         (void)argv;
@@ -108,7 +128,7 @@ int main(int argc,char *argv[])
 		&textures,
 		texture_width,
 		texture_height,
-		2
+		3
 	);
 
 	texture_clut_indexed_atlas_upload_layer(
@@ -140,6 +160,29 @@ int main(int argc,char *argv[])
 	);
 
 	texture_clut_indexed_image_destroy(&image);
+	
+	
+	/* -------------------------------------------------
+	Load palette and indexed image 1
+	------------------------------------------------- */
+
+	texture_load_clut_png_extract_palette(
+		&palettes,
+		"assets/man_tex.png"
+	);
+
+	texture_load_clut_png_extract_indices(
+		&image,
+		"assets/man_tex.png"
+	);
+
+	texture_clut_indexed_atlas_upload_layer(
+		&textures,
+		2,
+		&image
+	);
+
+	texture_clut_indexed_image_destroy(&image);
 
     /* -------------------------------------------------
        Upload palette atlas to GPU.
@@ -157,8 +200,8 @@ int main(int argc,char *argv[])
 	
 	/* identity(trojkat.m); */
 	trojkat.v[0] = 0;
-	trojkat.v[1] = 0;
-	trojkat.v[2] = 5*FIX_ONE;
+	trojkat.v[1] = 1024;
+	trojkat.v[2] = 1*FIX_ONE;
 	trojkat.is_identity = 0;
 
 
@@ -168,7 +211,13 @@ int main(int argc,char *argv[])
 	background_transform.v[2] = 0;
 	background_transform.is_identity = 1;
 
-
+	identity(man_transform.m);
+	man_transform.v[0] = 0;
+	man_transform.v[1] = 0;
+	man_transform.v[2] = 1*FIX_ONE;
+	man_transform.is_identity = 1;
+	psm_set_palette_and_image(&man, 2, 2);
+	psm_set_render_mode(&man, 3);
 
 	math3d_initialize_sin_lut();
 	frame_angle = 0;
@@ -243,9 +292,11 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		
 
 		/* Budujemy macierz rotacji kamery oraz jej odwrotnosc (transpozycje) */
+		if (cam_pitch > 1024)  cam_pitch = 1024;
+		if (cam_pitch < -1024) cam_pitch = -1024;
 		rotate_x(cam_rx, cam_pitch);
 		rotate_y(cam_ry, cam_yaw);
-		multiply_mxm(cam_transform.m, cam_ry, cam_rx);
+		multiply_mxm(cam_transform.m, cam_rx, cam_ry);
 		transpose_m(cam_inv_rot, cam_transform.m);
 
 		/* Budujemy macierz rotacji obiektu*/
@@ -357,8 +408,38 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				gte_apply_vertex_light(&c, geom_cube_baked_light[i * 3 + 2]);
 			}
 
-			gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);
+		/*	gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);*/
 		}
+
+		
+		/* wylicz kierunek swiatla 
+		sub_v3(to_light, light_pos, man_transform.v);
+		normalize_v3(world_light, to_light); 
+		transpose_m(inv_rot, man_transform.m);
+		multiply_vxm(local_light, world_light, inv_rot);                
+                multiply_mxm(view_transform.m, man_transform.m, cam_inv_rot);         
+                sub_v3(rel_pos, man_transform.v, cam_transform.v);                    
+                multiply_vxm(view_transform.v, rel_pos, cam_inv_rot);           
+                cam_transform.is_identity = 0;    */
+
+
+		for (t = 0; t < tri_count; ++t) {
+    uint16_t i0 = man.indices[t * 3 + 0];
+    uint16_t i1 = man.indices[t * 3 + 1];
+    uint16_t i2 = man.indices[t * 3 + 2];
+
+    a = man.vertices[i0];
+    b = man.vertices[i1];
+    c = man.vertices[i2];
+
+    if (man.normals != NULL) {
+        gte_apply_vertex_light(&a, gte_calc_lambert(&man.normals[i0 * 3], local_light, 20, 140));
+        gte_apply_vertex_light(&b, gte_calc_lambert(&man.normals[i1 * 3], local_light, 20, 140));
+        gte_apply_vertex_light(&c, gte_calc_lambert(&man.normals[i2 * 3], local_light, 20, 140));
+    }
+
+    gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);
+}
 
 		
 		/* Bind Textures and Palettes*/
@@ -395,6 +476,8 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 	gpu_destroy(&gpu);
 	renderer_destroy(&renderer);
 	platform_shutdown(&platform);
+
+	psm_destroy(&man);
 
 	return 0;
 }

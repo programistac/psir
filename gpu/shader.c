@@ -146,7 +146,7 @@ const char *postprocess_fragment_shader_source =
     "const float CURVATURE         = 0.12;  // Zakrzywienie szkla (0.0 = plaski ekran)\n"
     "const float SCANLINE_COUNT    = 240.0; // Liczba linii w pionie (240p = klasyk PS1/PS2)\n"
     "const float SCANLINE_STRENGTH = 0.45;  // Ciemnosc przerw miedzy liniami (0.0 - 1.0)\n"
-    "const float BLOOM_STRENGTH    = 0.85;  // Sila poswiaty jasnych elementow\n"
+    "const float BLOOM_STRENGTH    = 0.25;  // Sila poswiaty jasnych elementow\n"
     "const float BLOOM_SPREAD      = 3.5;   // Promien rozmycia poswiaty\n"
     "const float MASK_STRENGTH     = 0.25;  // Widocznosc siatki pikseli RGB (0.0 - 1.0)\n"
     "const float VIGNETTE_STRENGTH = 0.25;  // Przyciemnienie rogow ekranu\n"

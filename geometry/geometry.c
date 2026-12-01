@@ -100,4 +100,24 @@ const uint8_t geom_cube_baked_light[36] = {
 	128, 128, 128,  128, 128, 128  /* Dolna sciana */
 };
 
+/* =========================================
+   Quad 512x512 (-256..256) z 2 trojkatow
+   ========================================= */
+
+const struct gpu_vertex geom_sprite_512_verts[4] = {
+	/* x, y, z, r, g, b, a, u, v, palette_id, texture_layer, render_mode */
+	{ -256, -256, 0, 128, 128, 128, 255,   0,   0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* 0: lewy-dolny */
+	{  256, -256, 0, 128, 128, 128, 255, 255,   0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* 1: prawy-dolny */
+	{  256,  256, 0, 128, 128, 128, 255, 255, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* 2: prawy-gorny */
+	{ -256,  256, 0, 128, 128, 128, 255,   0, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD }  /* 3: lewy-gorny */
+};
+
+const uint8_t geom_sprite_512_indices[6] = {
+	0, 1, 2, /* Trojkat 1 */
+	0, 2, 3  /* Trojkat 2 */
+};
+
+/* Normalna quada skierowana w -Z (1.0 == FIX_ONE == 4096) */
+const int16_t geom_sprite_512_normal[3] = { 0, 0, -4096 };
+
 
