@@ -1,7 +1,10 @@
 # PSIR - PlayStation Inspired Renderer
 
 A PlayStation-inspired fixed-point 3D renderer written in strict ANSI C (C89).
-<img width="1280" height="720" alt="Screenshot From 2026-11-03 00-46-51" src="https://github.com/user-attachments/assets/a070a4b7-98f3-431d-a6a5-1f80792a21f6" />
+<p align="center">
+  <img width="49%" src="https://github.com/user-attachments/assets/a070a4b7-98f3-431d-a6a5-1f80792a21f6" />
+  <img width="49%" src="https://github.com/user-attachments/assets/b8f55980-a3fd-4eaf-b638-840f052aa5be" />
+</p>
 The project explores the architectural constraints and visual characteristics of the original PlayStation while remaining practical on modern hardware. Core transformation, projection, and geometry processing are implemented using fixed-point arithmetic, while Modern OpenGL 4.5 Direct State Access (DSA) is used as a rasterization backend.
 
 The goal is not cycle-accurate hardware emulation, but rather the recreation of classic PS1-era rendering techniques, limitations, and visual artifacts within a clean, modular, and portable codebase.
