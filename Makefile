@@ -15,6 +15,7 @@ SOURCES := \
 	gpu/framebuffer.c \
 	gpu/texture.c \
 	renderer/renderer.c \
+	renderer/debug_hud.c \
 	gpu/postprocess.c \
 	geometry/geometry.c \
 	geometry/psm.c

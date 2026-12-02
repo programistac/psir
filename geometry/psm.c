@@ -5,6 +5,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+
+size_t psm_get_memory_bytes(const struct psm_mesh *mesh)
+{
+    size_t bytes = 0;
+    if (mesh == NULL) return 0;
+    if (mesh->vertices != NULL) bytes += (size_t)mesh->vertex_count * sizeof(struct gpu_vertex);
+    if (mesh->indices  != NULL) bytes += (size_t)mesh->index_count * sizeof(uint16_t);
+    if (mesh->normals  != NULL) bytes += (size_t)mesh->vertex_count * 3 * sizeof(int16_t);
+    return bytes;
+}
+
 int psm_load(struct psm_mesh *out_mesh, const char *filepath, int load_normals)
 {
 	FILE *file;

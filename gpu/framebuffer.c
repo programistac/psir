@@ -135,3 +135,11 @@ void framebuffer_resize(struct framebuffer *fb, int width, int height)
         framebuffer_create(fb, width, height);
 }
 
+size_t framebuffer_get_vram_bytes(const struct framebuffer *fb)
+{
+	if (fb == NULL) {
+		return 0;
+	}
+	/* GL_RGB (4B wyrównane na GPU) + GL_DEPTH_COMPONENT24 (4B wyrównane na GPU) = 8B / piksel */
+	return (size_t)fb->width * (size_t)fb->height * 8;
+}

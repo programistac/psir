@@ -272,3 +272,17 @@ void gpu_sort_triangles(struct gpu_data *gpu)
 {
 	qsort(gpu->gpu_primitive_stream, gpu->gpu_vertex_count / 3, sizeof(struct gpu_vertex) * 3, compare_triangles_z);
 }
+
+size_t gpu_get_vbo_capacity_bytes(void)
+{
+    return (size_t)GPU_MAX_VERTICES * sizeof(struct gpu_vertex);
+}
+
+size_t gpu_get_stream_used_bytes(const struct gpu_data *gpu)
+{
+    if (gpu == NULL) {
+        return 0;
+    }
+    return (size_t)gpu->gpu_vertex_count * sizeof(struct gpu_vertex);
+}
+

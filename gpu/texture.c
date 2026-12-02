@@ -569,3 +569,19 @@ void texture_clut_indexed_image_destroy(
     image->height = 0;
 }
 
+size_t texture_get_palette_vram_bytes(const struct texture_clut_palette_atlas *atlas)
+{
+    if (atlas == NULL) {
+        return 0;
+    }
+    return (size_t)atlas->count * 256 * sizeof(uint16_t);
+}
+
+size_t texture_get_indexed_vram_bytes(const struct texture_clut_indexed_atlas *atlas)
+{
+    if (atlas == NULL) {
+        return 0;
+    }
+    return (size_t)atlas->width * (size_t)atlas->height * (size_t)atlas->count;
+}
+

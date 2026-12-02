@@ -170,6 +170,7 @@ void renderer_initialize(struct renderer *r, int w, int h)
 	r->clear_color[2] = 0.0f;
 	r->clear_color[3] = 1.0f;
 	r->postprocess_enabled = 0; /* domyslnie wylaczony */
+	r->wireframe_enabled = 0;
 
 	framebuffer_create(&r->fb, r->resolution_width, r->resolution_height);
 
@@ -223,6 +224,13 @@ void renderer_begin(struct renderer *r)
 {
 	framebuffer_bind(&r->fb);
 	glViewport(0, 0, r->resolution_width, r->resolution_height);
+
+	if (r->wireframe_enabled) {
+		glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+	} else {
+		glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+	}
+
 }
 
 void renderer_end(struct renderer *r)
@@ -261,6 +269,9 @@ void renderer_present(struct renderer *r, int w, int h)
 		dstX = 0;
 		dstY = (h - dstH) / 2;
 	}
+
+	/* Zawsze przywracamy GL_FILL przed rysowaniem quada postprocesu CRT */
+	glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
 	if (r->postprocess_enabled) {
 		postprocess_draw(&r->postprocess, &r->fb, dstX, dstY, dstW, dstH);

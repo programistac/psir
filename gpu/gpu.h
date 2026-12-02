@@ -2,6 +2,7 @@
 #define GPU_H
 
 #include <stdint.h>
+#include <stddef.h>
 
 /* =======================================================
    PSX Render Modes
@@ -102,5 +103,11 @@ void gpu_submit_triangle(
 
 /* sortuje trojkaty po z (Depth Test) */
 void gpu_sort_triangles(struct gpu_data *gpu);
+
+/* Zwraca calkowita pojemnosc bufora VBO w VRAM (w bajtach) */
+size_t gpu_get_vbo_capacity_bytes(void);
+
+/* Zwraca ilosc bajtow geometrii wyslanej w biezacej klatce */
+size_t gpu_get_stream_used_bytes(const struct gpu_data *gpu);
 
 #endif

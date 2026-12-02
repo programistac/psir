@@ -172,7 +172,8 @@ void platform_begin_frame(struct platform_sdl* p)
 void platform_end_frame(struct platform_sdl* p)
 {
 	Uint64 frame_end;
-	double elapsed, remaining;
+	Uint64 total_end;
+	double elapsed, remaining, total_elapsed;
 
 	assert(p != NULL);
 	assert(p->initialized);
@@ -188,6 +189,23 @@ void platform_end_frame(struct platform_sdl* p)
 
 	if (remaining > 0.0) {
 		SDL_Delay((Uint32)(remaining * 1000.0));
+	}
+
+	/* Rzeczywisty czas calej klatki (po SDL_Delay -> do wyliczenia FPS) */
+	total_end = SDL_GetPerformanceCounter();
+	total_elapsed = (double)(total_end - p->frame_start)
+			/ (double)p->perf_freq;
+
+	p->last_frame_ms = elapsed * 1000.0;
+	p->stat_accum_sec += total_elapsed;
+	p->stat_frame_count++;
+
+	if (p->stat_accum_sec >= 0.25) {
+		p->display_frame_ms = p->last_frame_ms;
+		p->display_fps = (unsigned int)((double)p->stat_frame_count / 
+				p->stat_accum_sec + 0.5);
+		p->stat_accum_sec = 0.0;
+		p->stat_frame_count = 0;
 	}
 }
 

@@ -26,6 +26,13 @@ struct platform_sdl
 	Uint64 perf_freq;
 	Uint64 frame_start;
 
+	/* Statystyki wydajnosci (aktualizowane co ~0.25s, zeby cyfry nie migotaly) */
+	double last_frame_ms;
+	double display_frame_ms;
+	unsigned int display_fps;
+	double stat_accum_sec;
+	unsigned int stat_frame_count;
+
 	/* Stan klawiatury dla obecnej i poprzedniej klatki */
 	unsigned char keys_current[SDL_NUM_SCANCODES];
 	unsigned char keys_previous[SDL_NUM_SCANCODES];

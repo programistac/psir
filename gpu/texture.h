@@ -100,4 +100,13 @@ void texture_clut_indexed_image_destroy(
     struct texture_clut_indexed_image *image
 );
 
+/* Zwraca rozmiar atlasu palet CLUT w VRAM (256 kolorow * 2 bajty na palete) */
+size_t texture_get_palette_vram_bytes(
+		const struct texture_clut_palette_atlas *atlas);
+
+/* Zwraca rozmiar tablicy tekstur indeksowanych w VRAM (width * height * count * 1 bajt) */
+size_t texture_get_indexed_vram_bytes(
+		const struct texture_clut_indexed_atlas *atlas);
+
+
 #endif

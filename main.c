@@ -4,6 +4,7 @@
 #include <GL/glew.h>
 
 #include <stdio.h>
+#include <stddef.h>
 
 #include "platform/platform_sdl.h"
 #include "math/math3d.h"
@@ -12,6 +13,7 @@
 #include "gpu/shader.h"
 #include "gpu/framebuffer.h"
 #include "renderer/renderer.h"
+#include "renderer/debug_hud.h"
 #include "gpu/texture.h"
 #include "geometry/geometry.h"
 #include "geometry/psm.h"
@@ -250,6 +252,10 @@ int main(int argc,char *argv[])
 				!renderer.postprocess_enabled;
 		}
 
+		if (platform_key_pressed(&platform, SDL_SCANCODE_F2)) {
+			renderer.wireframe_enabled = !renderer.wireframe_enabled;
+		}
+
 		/*if (platform_key_pressed(&platform, SDL_SCANCODE_W)) {
 			trojkat.v[2] += 1024;
 		}
@@ -452,9 +458,46 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		   ======================================================= */
 		shader_use_program(program);
 
+				{
+			size_t ram_bytes  = psm_get_memory_bytes(&man);
+			size_t vram_bytes = framebuffer_get_vram_bytes(&renderer.fb)
+			                  + gpu_get_stream_used_bytes(&gpu)
+			                  + texture_get_palette_vram_bytes(&palettes)
+			                  + texture_get_indexed_vram_bytes(&textures);
+
+			debug_hud_draw_stats(
+				&gpu,
+				INTERNAL_W,
+				INTERNAL_H,
+				platform.display_fps,
+				platform.display_frame_ms,
+				ram_bytes,
+				vram_bytes
+			);
+		}
+
+
 		gpu_sort_triangles(&gpu);
 		gpu_receive_data(&gpu);
 		renderer_draw_frame(&gpu);
+
+		/* Statystyki 
+		{
+		size_t ram_bytes  = psm_get_memory_bytes(&man);
+		size_t fb_bytes   = framebuffer_get_vram_bytes(&renderer.fb);
+		size_t vram_bytes = fb_bytes
+			+ gpu_get_stream_used_bytes(&gpu)
+			+ texture_get_palette_vram_bytes(&palettes)
+			+ texture_get_indexed_vram_bytes(&textures);
+
+		printf("FPS: %u | MS: %.2f ms | RAM: %.1f KB |" 
+				"VRAM: %.1f KB (FB: %.1f KB)\n",
+			platform.display_fps,
+			platform.display_frame_ms,
+			(double)ram_bytes / 1024.0,
+			(double)vram_bytes / 1024.0,
+			(double)fb_bytes / 1024.0);
+		}*/
 		gpu_reset_stream(&gpu);
 		renderer_end(&renderer);
 

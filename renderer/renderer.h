@@ -18,6 +18,7 @@ struct renderer {
 	struct framebuffer fb;
 	struct postprocess postprocess;
 	int postprocess_enabled;
+	int wireframe_enabled;
 	int resolution_width;
 	int resolution_height;
 	float clear_color[4]; /* background rgba */
@@ -25,6 +26,7 @@ struct renderer {
 
 void renderer_initialize(struct renderer *r, int w, int h);
 void renderer_log_info(const struct renderer *r);
+
 void renderer_begin(struct renderer *r);
 void renderer_end(struct renderer *r);
 
