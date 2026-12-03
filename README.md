@@ -142,13 +142,15 @@ Completed
     [x] Fixed-point lighting system
     [x] Depth sorting (Painter's Algorithm)
     [x] 3D camera system (yaw/pitch and view transform)
+    [x] Back-face culling
+    [x] Custom binary model format - partial
+    [x] Asset pipeline tooling - partial
 
 In Progress
 
-    [ ] Back-face culling
+    [ ] The renderer is now entering a **stabilization, profiling, and bug-fixing phase**
     [ ] Custom binary model format
     [ ] Asset pipeline tooling
-    [ ] Dynamic shader loading
 
 ## Status
 
