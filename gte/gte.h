@@ -29,6 +29,16 @@ struct gte_transform {
 	int8_t is_identity;
 };
 
+struct gte_fog_settings {
+	int enabled;
+	int16_t start_z; /* np. 4 * FIX_ONE */
+	int16_t end_z;   /* np. 16 * FIX_ONE */
+	int32_t density_q12; /* 4096 = 1.0 (normalna), 6144 = 1.5 (gesta), 2048 = 0.5 (lekka) */
+	uint8_t r;
+	uint8_t g;
+	uint8_t b;
+};
+
 /* 1. Transformacja wierzchołka z przestrzeni lokalnej do przestrzeni kamery (local -> view) */
 void gte_transform_to_view(
 		int16_t *out_view,
@@ -104,5 +114,8 @@ final_light_rgb = ambient_rgb + (light_color_rgb * intensity)
 
 uint8_t gte_calc_lambert(const int16_t *normal, const int16_t *light_dir,
                          uint8_t ambient, uint8_t intensity);
+
+void gte_set_backface_culling(int enabled);
+void gte_set_fog(const struct gte_fog_settings *fog);
 
 #endif

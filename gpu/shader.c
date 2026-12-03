@@ -48,20 +48,22 @@ const char *psx_fragment_shader_source =
 
     "layout(binding = 1) uniform usampler2DArray uIndexTex;\n"
     "layout(binding = 0) uniform sampler2D uPaletteTex;\n"
+    "uniform vec3 uFogColor = vec3(0.372, 0.345, 0.400);\n"
 
     "out vec4 FragColor;\n"
 
     "void main()\n"
     "{\n"
+    "    vec4 base_color = vec4(0.0);\n"
 
     "    if (vertex_render_mode == 0u)\n"
     "    {\n"
     "        vec3 psx_rgb = floor(vertex_color.rgb * 31.0) / 31.0;\n"
-    "        FragColor = vec4(psx_rgb, vertex_color.a);\n"
+    "        base_color = vec4(psx_rgb, 1.0);\n"
     "    }\n"
     "    else if (vertex_render_mode == 1u)\n"
     "    {\n"
-    "        FragColor = vertex_color;\n"
+    "        base_color = vec4(vertex_color.rgb, 1.0);\n"
     "    }\n"
     "    else if (vertex_render_mode == 2u)\n"
     "    {\n"
@@ -76,13 +78,13 @@ const char *psx_fragment_shader_source =
     "            0\n"
     "        ).r;\n"
 
-    "        FragColor = texelFetch(\n"
+    "        base_color = texelFetch(\n"
     "            uPaletteTex,\n"
     "            ivec2(int(index), int(vertex_palette_id)),\n"
     "            0\n"
     "        );\n"
     "    }\n"
-   "    else if (vertex_render_mode == 3u)\n"
+    "    else if (vertex_render_mode == 3u)\n"
     "    {\n"
     "        ivec2 tex_size = textureSize(uIndexTex, 0).xy;\n"
 
@@ -105,9 +107,14 @@ const char *psx_fragment_shader_source =
     "        vec3 light = v * 2.0 + max(v - 0.5, 0.0) * 4.0;\n"
     "        vec3 lit_rgb = clamp(tex_color.rgb * light, 0.0, 1.0);\n"
 
-    "        FragColor = vec4(lit_rgb, tex_color.a * vertex_color.a);\n"
+    "        base_color = vec4(lit_rgb, tex_color.a);\n"
     "    }\n"
+
+    "    /* vertex_color.a niesie czynnik widocznosci we mgle: 1.0 = brak mgly, 0.0 = pelna mgla */\n"
+    "    vec3 final_rgb = mix(uFogColor, base_color.rgb, vertex_color.a);\n"
+    "    FragColor = vec4(final_rgb, base_color.a);\n"
     "}\n";
+
 
     const char *postprocess_vertex_shader_source =
     "#version 450 core\n"

@@ -70,7 +70,10 @@ int main(int argc,char *argv[])
 	uint32_t t;
 	uint32_t tri_count;
 	struct gte_transform man_transform = { 0 };
-
+	
+	/* FOG */
+	struct gte_fog_settings fog = { 0, 3 * FIX_ONE, 7 * FIX_ONE, 2*FIX_ONE, 95, 88, 102 };
+	gte_set_fog(&fog);
 	
 
 
@@ -195,9 +198,9 @@ int main(int argc,char *argv[])
 
 	/* zaimplementowane wlasne sortowanie */
 	/* glEnable(GL_DEPTH_TEST); */
-	glEnable(GL_CULL_FACE);
+	/*glEnable(GL_CULL_FACE);
 	glCullFace(GL_BACK);
-	glFrontFace(GL_CCW);
+	glFrontFace(GL_CCW);*/
 
 	
 	/* identity(trojkat.m); */
@@ -256,6 +259,11 @@ int main(int argc,char *argv[])
 			renderer.wireframe_enabled = !renderer.wireframe_enabled;
 		}
 
+		if (platform_key_pressed(&platform, SDL_SCANCODE_F3)) {
+			fog.enabled = !fog.enabled;
+			gte_set_fog(&fog);
+		}
+
 		/*if (platform_key_pressed(&platform, SDL_SCANCODE_W)) {
 			trojkat.v[2] += 1024;
 		}
@@ -276,7 +284,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_A)) cam_transform.v[0] -= 256;
 if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 
 		renderer_begin(&renderer);
-		renderer_set_clear_color(&renderer, 0.05f, 0.05f, 0.1f, 1.0f);
+		renderer_set_clear_color(&renderer, 0.372f, 0.345f, 0.400f, 1.0f);
 		renderer_clear(&renderer, RENDERER_CLEAR_COLOR | 
 				RENDERER_CLEAR_DEPTH);
 
@@ -349,7 +357,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		/* =============================================
 		   Pre-Renderowane Tlo.				
 		   ============================================= */
-		a = geom_bg_quad[0];
+	/*	a = geom_bg_quad[0];
 		b = geom_bg_quad[1];
 		c = geom_bg_quad[2];
 
@@ -360,7 +368,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 			gpu_submit_triangle(&gpu, &a, &b, &c);
 		}
 
-		/* Trojkat 2 */ 
+		 Trojkat 2  
 		a = geom_bg_quad[0];
 		b = geom_bg_quad[2];
 		c = geom_bg_quad[3];
@@ -370,7 +378,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				gte_project_fullscreen(&c.x, &c.y, &c.x, &background_transform))
 		{
 			gpu_submit_triangle(&gpu, &a, &b, &c);
-		}
+		}*/
 
 		/* ============================================================================
 		* MODUL GEOMETRII (PSIR)
@@ -414,11 +422,14 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				gte_apply_vertex_light(&c, geom_cube_baked_light[i * 3 + 2]);
 			}
 
-		/*	gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);*/
+			/*gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);*/
 		}
 
 		
-		/* wylicz kierunek swiatla 
+		/* wylicz kierunek swiatla */
+		memcpy(man_transform.m, m, sizeof(m));
+		man_transform.is_identity = 0;
+
 		sub_v3(to_light, light_pos, man_transform.v);
 		normalize_v3(world_light, to_light); 
 		transpose_m(inv_rot, man_transform.m);
@@ -426,7 +437,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
                 multiply_mxm(view_transform.m, man_transform.m, cam_inv_rot);         
                 sub_v3(rel_pos, man_transform.v, cam_transform.v);                    
                 multiply_vxm(view_transform.v, rel_pos, cam_inv_rot);           
-                cam_transform.is_identity = 0;    */
+                cam_transform.is_identity = 0;    
 
 
 		for (t = 0; t < tri_count; ++t) {
@@ -458,10 +469,10 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		   ======================================================= */
 		shader_use_program(program);
 
-				{
+		{
 			size_t ram_bytes  = psm_get_memory_bytes(&man);
 			size_t vram_bytes = framebuffer_get_vram_bytes(&renderer.fb)
-			                  + gpu_get_stream_used_bytes(&gpu)
+			                  /*+ gpu_get_stream_used_bytes(&gpu)*/
 			                  + texture_get_palette_vram_bytes(&palettes)
 			                  + texture_get_indexed_vram_bytes(&textures);
 

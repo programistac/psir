@@ -3,6 +3,57 @@
 #include <assert.h>
 #include <stddef.h> /* NULL */
 
+static int g_gte_backface_culling = 1;
+static struct gte_fog_settings g_gte_fog = { 0, 4 * FIX_ONE, 7 * FIX_ONE, FIX_ONE, 13, 13, 26 };
+
+void gte_set_backface_culling(int enabled)
+{
+	g_gte_backface_culling = enabled;
+}
+
+void gte_set_fog(const struct gte_fog_settings *fog)
+{
+	assert(fog != NULL);
+	g_gte_fog = *fog;
+}
+
+static void gte_apply_fog_vertex(struct gpu_vertex *v, int16_t view_z)
+{
+	int32_t range;
+	int32_t dist;
+	int32_t t_q12;
+
+	if (!g_gte_fog.enabled) {
+		return;
+	}
+
+	if (view_z <= g_gte_fog.start_z) {
+		return;
+	}
+
+	range = (int32_t)g_gte_fog.end_z - (int32_t)g_gte_fog.start_z;
+	if (range <= 0) {
+		return;
+	}
+
+	dist = (int32_t)view_z - (int32_t)g_gte_fog.start_z;
+	if (dist > range) {
+		dist = range;
+	}
+
+	/* Bazowy wspolczynnik 0..4096 przeskalowany przez density_q12 */
+	t_q12 = (dist << FIX_SHIFT) / range;
+	t_q12 = (int32_t)(((int64_t)t_q12 * g_gte_fog.density_q12) >> FIX_SHIFT);
+
+	if (t_q12 < 0) t_q12 = 0;
+	if (t_q12 > FIX_ONE) t_q12 = FIX_ONE;
+
+	v->r = (uint8_t)lerp_q12(v->r, g_gte_fog.r, t_q12);
+	v->g = (uint8_t)lerp_q12(v->g, g_gte_fog.g, t_q12);
+	v->b = (uint8_t)lerp_q12(v->b, g_gte_fog.b, t_q12);
+	v->a = (uint8_t)lerp_q12(255, 0, t_q12);
+}
+
 int16_t gte_project_fullscreen(
         int16_t *out_x,
         int16_t *out_y,
@@ -175,24 +226,30 @@ void gte_submit_triangle_3d(
 	assert(v2 != NULL);
 	assert(t != NULL);
 
-	verts[0] = *v0;
-	verts[1] = *v1;
-	verts[2] = *v2;
-
 	gte_transform_to_view(&cam_v[0], &v0->x, t);
 	gte_transform_to_view(&cam_v[3], &v1->x, t);
 	gte_transform_to_view(&cam_v[6], &v2->x, t);
 
-	/* Szybka ścieżka: wszystkie wierzchołki przed near_plane */
-	if (cam_v[2] >= GTE_NEAR_PLANE &&
-	    cam_v[5] >= GTE_NEAR_PLANE &&
-	    cam_v[8] >= GTE_NEAR_PLANE) {
-		gte_project_view(&verts[0].x, &verts[0].y, &verts[0].z, &cam_v[0], internal_w, internal_h);
-		gte_project_view(&verts[1].x, &verts[1].y, &verts[1].z, &cam_v[3], internal_w, internal_h);
-		gte_project_view(&verts[2].x, &verts[2].y, &verts[2].z, &cam_v[6], internal_w, internal_h);
+	/* CPU Back-face culling w przestrzeni kamery (przed clippingiem i projekcja) */
+	if (g_gte_backface_culling) {
+		int32_t e1x = (int32_t)cam_v[3] - cam_v[0];
+		int32_t e1y = (int32_t)cam_v[4] - cam_v[1];
+		int32_t e1z = (int32_t)cam_v[5] - cam_v[2];
 
-		gpu_submit_triangle(gpu, &verts[0], &verts[1], &verts[2]);
-		return;
+		int32_t e2x = (int32_t)cam_v[6] - cam_v[0];
+		int32_t e2y = (int32_t)cam_v[7] - cam_v[1];
+		int32_t e2z = (int32_t)cam_v[8] - cam_v[2];
+
+		/* Normalna N = e1 x e2 (przesunieta o 12 bitow, zeby nie przepelnic int64_t) */
+		int64_t nx = ((int64_t)e1y * e2z - (int64_t)e1z * e2y);
+		int64_t ny = ((int64_t)e1z * e2x - (int64_t)e1x * e2z);
+		int64_t nz = ((int64_t)e1x * e2y - (int64_t)e1y * e2x);
+
+		/* Iloczyn skalarny dot(N, A): dla scian CCW przodem do kamery wynik < 0 */
+		int64_t facing = nx * cam_v[0] + ny * cam_v[1] + nz * cam_v[2];
+		if (facing <= 0) {
+			return;
+		}
 	}
 
 	/* Szybkie odrzucenie: wszystkie wierzchołki za near_plane */
@@ -202,10 +259,31 @@ void gte_submit_triangle_3d(
 		return;
 	}
 
+	verts[0] = *v0;
+	verts[1] = *v1;
+	verts[2] = *v2;
+
+	/* Szybka ścieżka: wszystkie wierzchołki przed near_plane */
+	if (cam_v[2] >= GTE_NEAR_PLANE &&
+	    cam_v[5] >= GTE_NEAR_PLANE &&
+	    cam_v[8] >= GTE_NEAR_PLANE) {
+		gte_apply_fog_vertex(&verts[0], cam_v[2]);
+		gte_apply_fog_vertex(&verts[1], cam_v[5]);
+		gte_apply_fog_vertex(&verts[2], cam_v[8]);
+
+		gte_project_view(&verts[0].x, &verts[0].y, &verts[0].z, &cam_v[0], internal_w, internal_h);
+		gte_project_view(&verts[1].x, &verts[1].y, &verts[1].z, &cam_v[3], internal_w, internal_h);
+		gte_project_view(&verts[2].x, &verts[2].y, &verts[2].z, &cam_v[6], internal_w, internal_h);
+
+		gpu_submit_triangle(gpu, &verts[0], &verts[1], &verts[2]);
+		return;
+	}
+
 	/* Ścieżka z cięciem: trójkąt przecina near_plane */
 	count = gte_clip_triangle_near(cam_v, verts, clipped_pos, clipped_v, GTE_NEAR_PLANE);
 
 	for (i = 0; i < count; ++i) {
+		gte_apply_fog_vertex(&clipped_v[i], clipped_pos[i * 3 + 2]);
 		gte_project_view(&clipped_v[i].x, &clipped_v[i].y, &clipped_v[i].z,
 		                 &clipped_pos[i * 3], internal_w, internal_h);
 	}
@@ -217,7 +295,6 @@ void gte_submit_triangle_3d(
 		gpu_submit_triangle(gpu, &clipped_v[0], &clipped_v[2], &clipped_v[3]);
 	}
 }
-
 
 /* Zachowany wrapper dla pojedynczych punktów */
 int16_t gte_project_vertex_3d(
