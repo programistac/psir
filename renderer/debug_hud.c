@@ -33,7 +33,10 @@ static const struct hud_glyph HUD_FONT[] = {
 	{ 's', { 0x00, 0x00, 0x3E, 0x60, 0x3C, 0x06, 0x7C, 0x00 } },
 	{ ':', { 0x00, 0x18, 0x18, 0x00, 0x18, 0x18, 0x00, 0x00 } },
 	{ '.', { 0x00, 0x00, 0x00, 0x00, 0x00, 0x18, 0x18, 0x00 } },
-	{ ' ', { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } }
+	{ ' ', { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 } },
+	{ 'C', { 0x3C, 0x66, 0x60, 0x60, 0x60, 0x66, 0x3C, 0x00 } },
+	{ 'G', { 0x3C, 0x66, 0x60, 0x6E, 0x66, 0x66, 0x3E, 0x00 } },
+	{ 'U', { 0x66, 0x66, 0x66, 0x66, 0x66, 0x66, 0x3C, 0x00 } }
 };
 
 static const uint8_t *find_glyph_rows(char c)
@@ -135,7 +138,8 @@ void debug_hud_draw_stats(
 		int screen_w,
 		int screen_h,
 		unsigned int fps,
-		double frame_ms,
+		double cpu_ms,
+		double gpu_ms,
 		size_t ram_bytes,
 		size_t vram_bytes)
 {
@@ -143,17 +147,20 @@ void debug_hud_draw_stats(
 
 	assert(gpu != NULL);
 
-	/* Czysta zielen devkitowa (R=0, G=255, B=0) */
 	sprintf(line, "FPS : %u", fps);
 	draw_text_line(gpu, screen_w, screen_h, 6, 6, line, 0, 255, 0);
 
-	sprintf(line, "MS  : %.2f ms", frame_ms);
+	sprintf(line, "CPU : %.2f ms", cpu_ms);
 	draw_text_line(gpu, screen_w, screen_h, 6, 16, line, 0, 255, 0);
 
-	sprintf(line, "RAM : %.1f KB", (double)ram_bytes / 1024.0);
+	sprintf(line, "GPU : %.2f ms", gpu_ms);
 	draw_text_line(gpu, screen_w, screen_h, 6, 26, line, 0, 255, 0);
 
-	sprintf(line, "VRAM: %.1f KB", (double)vram_bytes / 1024.0);
+	sprintf(line, "RAM : %.1f KB", (double)ram_bytes / 1024.0);
 	draw_text_line(gpu, screen_w, screen_h, 6, 36, line, 0, 255, 0);
+
+	sprintf(line, "VRAM: %.1f KB", (double)vram_bytes / 1024.0);
+	draw_text_line(gpu, screen_w, screen_h, 6, 46, line, 0, 255, 0);
 }
+
 

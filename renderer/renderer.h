@@ -22,6 +22,9 @@ struct renderer {
 	int resolution_width;
 	int resolution_height;
 	float clear_color[4]; /* background rgba */
+	unsigned int gpu_timer_queries[2];
+	int gpu_timer_index;
+	double last_gpu_ms;
 };
 
 void renderer_initialize(struct renderer *r, int w, int h);

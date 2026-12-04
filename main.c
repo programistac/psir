@@ -499,6 +499,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				INTERNAL_H,
 				platform.display_fps,
 				platform.display_frame_ms,
+				renderer.last_gpu_ms,
 				ram_bytes,
 				vram_bytes
 			);

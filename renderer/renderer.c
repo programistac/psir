@@ -187,6 +187,10 @@ void renderer_initialize(struct renderer *r, int w, int h)
 		r->clear_color[3]
 	);
 
+	glGenQueries(2, r->gpu_timer_queries);
+	r->gpu_timer_index = 0;
+	r->last_gpu_ms = 0.0;
+
 	/* Włączenie blendowania globalnie, skoro projekt z niego korzysta */
 	/*glEnable(GL_BLEND);*/
 }
@@ -222,6 +226,7 @@ void renderer_clear(struct renderer *r, int f)
 
 void renderer_begin(struct renderer *r)
 {
+	glBeginQuery(GL_TIME_ELAPSED, r->gpu_timer_queries[r->gpu_timer_index]);
 	framebuffer_bind(&r->fb);
 	glViewport(0, 0, r->resolution_width, r->resolution_height);
 
@@ -277,6 +282,19 @@ void renderer_present(struct renderer *r, int w, int h)
 		postprocess_draw(&r->postprocess, &r->fb, dstX, dstY, dstW, dstH);
 	} else {
 		framebuffer_blit_to_screen(&r->fb, dstX, dstY, dstW, dstH);
+	}
+
+	glEndQuery(GL_TIME_ELAPSED);
+	{
+		int prev = 1 - r->gpu_timer_index;
+		GLint available = 0;
+		glGetQueryObjectiv(r->gpu_timer_queries[prev], GL_QUERY_RESULT_AVAILABLE, &available);
+		if (available) {
+			GLuint64 ns = 0;
+			glGetQueryObjectui64v(r->gpu_timer_queries[prev], GL_QUERY_RESULT, &ns);
+			r->last_gpu_ms = (double)ns / 1000000.0;
+		}
+		r->gpu_timer_index = prev;
 	}
 }
 

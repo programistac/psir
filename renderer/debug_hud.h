@@ -10,7 +10,8 @@ void debug_hud_draw_stats(
 		int screen_w,
 		int screen_h,
 		unsigned int fps,
-		double frame_ms,
+		double cpu_ms,
+		double gpu_ms,
 		size_t ram_bytes,
 		size_t vram_bytes);
 
