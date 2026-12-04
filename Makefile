@@ -18,7 +18,8 @@ SOURCES := \
 	renderer/debug_hud.c \
 	gpu/postprocess.c \
 	geometry/geometry.c \
-	geometry/psm.c
+	geometry/psm.c \
+	physic/physic.c
 
 OBJECTS := $(SOURCES:%.c=$(BUILD_DIR)/%.o)
 
