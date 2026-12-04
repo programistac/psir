@@ -438,7 +438,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				gte_apply_vertex_light(&c, geom_cube_baked_light[i * 3 + 2]);
 			}
 
-			gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);
+			/*gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);*/
 		}
 
 		
