@@ -79,10 +79,9 @@ int main(int argc,char *argv[])
 
 	if (psm_load(&man, "assets/man.psm", PSM_LOAD_WITH_NORMALS)) {
 		psm_set_render_mode(&man, GPU_RENDER_FLAT_GOURAUD);
-		/* lub jeśli mam dla niego teksturę i paletę CLUT:
-		psm_set_palette_and_image(&man, 1, 1);
+		/* lub jeśli mam dla niego teksturę i paletę CLUT: */
+		psm_set_palette_and_image(&man, 3, 2);
 		psm_set_render_mode(&man, GPU_RENDER_TEXTURED_GOURAUD);
-		*/
 	}
 
 	tri_count = man.index_count / 3;
@@ -151,7 +150,13 @@ int main(int argc,char *argv[])
 	texture_load_clut_png_extract_palette(
 		&palettes,
 		"assets/clut2.png"
-	);
+	); /* 1 paleta kolorow */
+
+	texture_load_clut_png_extract_palette(
+			&palettes, 
+			"assets/clut2_red.png"
+	); /* 2 paleta kolorow */ 
+
 
 	texture_load_clut_png_extract_indices(
 		&image,
@@ -221,8 +226,6 @@ int main(int argc,char *argv[])
 	man_transform.v[1] = 0;
 	man_transform.v[2] = 1*FIX_ONE;
 	man_transform.is_identity = 1;
-	psm_set_palette_and_image(&man, 2, 2);
-	psm_set_render_mode(&man, 3);
 
 	math3d_initialize_sin_lut();
 	frame_angle = 0;
@@ -422,7 +425,7 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 				gte_apply_vertex_light(&c, geom_cube_baked_light[i * 3 + 2]);
 			}
 
-			/*gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);*/
+			gte_submit_triangle_3d(&gpu, &a, &b, &c, &view_transform, INTERNAL_W, INTERNAL_H);
 		}
 
 		
@@ -470,7 +473,8 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 		shader_use_program(program);
 
 		{
-			size_t ram_bytes  = psm_get_memory_bytes(&man);
+			size_t ram_bytes  = psm_get_memory_bytes(&man) 
+					+ gpu_get_stream_used_bytes(&gpu);
 			size_t vram_bytes = framebuffer_get_vram_bytes(&renderer.fb)
 			                  /*+ gpu_get_stream_used_bytes(&gpu)*/
 			                  + texture_get_palette_vram_bytes(&palettes)

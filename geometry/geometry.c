@@ -18,10 +18,10 @@ const struct gpu_vertex geom_bg_quad[4] = {
 
 const struct gpu_vertex geom_cube_verts[8] = {
 	/* Przednia sciana: Z = -1 (v0..v3) */
-	{ -4096, -4096, -4096, 128, 128, 128, 255,   0,   0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD },
-	{  4096, -4096, -4096, 128, 128, 128, 255, 255,   0, 1, 1, GPU_RENDER_TEXTURED_GOURAUD },
-	{  4096,  4096, -4096, 128, 128, 128, 255, 255, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD },
-	{ -4096,  4096, -4096, 128, 128, 128, 255,   0, 255, 1, 1, GPU_RENDER_TEXTURED_GOURAUD },
+	{ -4096, -4096, -4096, 128, 128, 128, 255,   0,   0, 1, 2, GPU_RENDER_TEXTURED_GOURAUD },
+	{  4096, -4096, -4096, 128, 128, 128, 255, 255,   0, 1, 2, GPU_RENDER_TEXTURED_GOURAUD },
+	{  4096,  4096, -4096, 128, 128, 128, 255, 255, 255, 1, 2, GPU_RENDER_TEXTURED_GOURAUD },
+	{ -4096,  4096, -4096, 128, 128, 128, 255,   0, 255, 1, 2, GPU_RENDER_TEXTURED_GOURAUD },
 
 	/* Tylna sciana: Z = +1 (v4..v7) */
 	{ -4096, -4096,  4096, 128, 128, 128, 255, 255,   0, 0, 0, GPU_RENDER_TEXTURED_GOURAUD },
