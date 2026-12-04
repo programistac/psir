@@ -70,12 +70,22 @@ int main(int argc,char *argv[])
 	uint32_t t;
 	uint32_t tri_count;
 	struct gte_transform man_transform = { 0 };
+
+	/* Material dla wbudowanej geometri */
+
+	struct geom_material cube_faces[6] = {
+		{ 0, 0, GPU_RENDER_TEXTURED_GOURAUD }, /* Sciana 0 (przod) */
+		{ 1, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* Sciana 1 (tyl) */
+		{ 2, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* Sciana 2 (lewa - np. czerwona paleta) */
+		{ 0, 0, GPU_RENDER_TEXTURED_GOURAUD }, /* Sciana 3 (prawa) */
+		{ 1, 1, GPU_RENDER_TEXTURED_GOURAUD }, /* Sciana 4 (gora) */
+		{ 0, 0, GPU_RENDER_TEXTURED_GOURAUD }  /* Sciana 5 (dol) */
+	};
+
 	
 	/* FOG */
 	struct gte_fog_settings fog = { 0, 3 * FIX_ONE, 7 * FIX_ONE, 2*FIX_ONE, 95, 88, 102 };
 	gte_set_fog(&fog);
-	
-
 
 	if (psm_load(&man, "assets/man.psm", PSM_LOAD_WITH_NORMALS)) {
 		psm_set_render_mode(&man, GPU_RENDER_FLAT_GOURAUD);
@@ -414,6 +424,9 @@ if (platform_key_down(&platform, SDL_SCANCODE_D)) cam_transform.v[0] += 256;
 			b.v = geom_cube_uvs[i * 6 + 3];
 			c.u = geom_cube_uvs[i * 6 + 4];
 			c.v = geom_cube_uvs[i * 6 + 5];
+
+			/* Przypisanie tekstury, palety i trybu renderowania dla danej sciany (i / 2) */
+			geom_apply_material(&a, &b, &c, &cube_faces[i / 2]);
 
 			if (geom_cube_light_mode[i]) {
 				gte_apply_vertex_light(&a, gte_calc_lambert(&geom_cube_normals[i0 * 3], local_light, 20, 255));

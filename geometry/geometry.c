@@ -100,6 +100,18 @@ const uint8_t geom_cube_baked_light[36] = {
 	128, 128, 128,  128, 128, 128  /* Dolna sciana */
 };
 
+void geom_apply_material(
+    struct gpu_vertex *a,
+    struct gpu_vertex *b,
+    struct gpu_vertex *c,
+    const struct geom_material *mat)
+{
+    a->palette_id = b->palette_id = c->palette_id = mat->palette_id;
+    a->texture_layer = b->texture_layer = c->texture_layer = mat->texture_layer;
+    a->render_mode = b->render_mode = c->render_mode = mat->render_mode;
+}
+
+
 /* =========================================
    Quad 512x512 (-256..256) z 2 trojkatow
    ========================================= */

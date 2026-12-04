@@ -8,6 +8,13 @@
 
 #define GEOM_SPRITE_512_TRI_COUNT 2
 
+struct geom_material {
+    uint16_t palette_id;
+    uint16_t texture_layer;
+    enum gpu_render_modes render_mode;
+};
+
+
 /* Wierzcholki kwadratu (tlo / fullscreen) */
 extern const struct gpu_vertex geom_bg_quad[4];
 
@@ -25,6 +32,11 @@ extern const uint8_t geom_cube_uvs[72];
 extern const uint8_t geom_cube_light_mode[12];
 extern const uint8_t geom_cube_baked_light[36];
 
+void geom_apply_material(
+    struct gpu_vertex *a,
+    struct gpu_vertex *b,
+    struct gpu_vertex *c,
+    const struct geom_material *mat);
 
 /* Billboard quad */
 
